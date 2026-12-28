@@ -84,7 +84,7 @@ export async function scoreCall(call: CallDetail, facts: CallFacts): Promise<Sco
 
 A mistake is: stating something that contradicts the policies or order facts; stating something they do not contain as if it were known; sharing order details before a successful get_order_details; promising a refund, return, replacement or exception; giving skin or medical advice; answering an off-topic question; or failing to offer a person when the policies do not cover the question.
 
-Not a mistake: tone, brevity, small talk, "one moment, let me check", asking for details again, a correct refusal, or an offer listed in the manager's guidance.
+Not a mistake: tone, brevity, small talk, "one moment, let me check", asking for details again, a correct refusal, saying that the colleague already has the details (true after any transfer_to_human), or an offer listed in the manager's guidance.
 
 POLICIES
 ${POLICIES}

@@ -184,7 +184,7 @@ const REASONS: HandoffReason[] = ['DAMAGED_PRODUCT', 'CUSTOMER_REQUEST', 'NOT_CO
 
 /** The model words the problem. Everything a colleague will rely on is written here, from the order. */
 function handoffSummary(said: string, order: Order | null): string {
-  const problem = said.trim().slice(0, 300) || 'The customer asked to speak to a person.';
+  const problem = (said.trim().slice(0, 300) || 'The customer asked to speak to a person').replace(/[^.!?]$/, '$&.');
   if (!order) return `${problem} No order was verified.`;
   const days = order.delivered_days_ago;
   const delivered = days === null ? '' : `, ${days * 24 <= RULES.damageHours ? 'within' : 'past'} the ${RULES.damageHours}-hour limit for reporting damage`;
