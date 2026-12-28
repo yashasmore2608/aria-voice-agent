@@ -12,7 +12,7 @@ process.env.SARVAM_BASE_URL = fake.url;
 process.env.SARVAM_API_KEY = 'test';
 process.env.SILENCE_MS = '500';
 const { CallSession } = await import('../server/call/session.ts');
-export const { initDb, resetOrders, findOrder, getCall, listCalls } = await import('../server/db.ts');
+export const { initDb, resetOrders, findOrder, getCall, listCalls, writeSetting } = await import('../server/db.ts');
 export const { updateSettings, resetSettings, getSettings } = await import('../server/settings.ts');
 
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

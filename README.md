@@ -2,6 +2,8 @@
 
 Aria answers customer calls in the browser, in English, Hindi and Hinglish. She looks up orders, cancels them, explains the policies and hands over to a person. A support manager controls how she sounds and reads a scored record of every call.
 
+**Live:** [aria-voice-agent-khaki.vercel.app](https://aria-voice-agent-khaki.vercel.app) (Chrome, allow the microphone)
+
 ## Run it
 
 You need Node 24 or newer, Chrome, and a Sarvam API key ([dashboard.sarvam.ai](https://dashboard.sarvam.ai), free credits on sign-up).

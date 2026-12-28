@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest';
-import { writeSetting } from '../server/db.ts';
-import { b, fake, getSettings, until, updateSettings, useCalls } from './harness.ts';
+import { b, fake, getSettings, until, updateSettings, useCalls, writeSetting } from './harness.ts';
 
 useCalls();
 
