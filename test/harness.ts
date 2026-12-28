@@ -5,7 +5,7 @@ import { EventEmitter } from 'node:events';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import type { WebSocket } from 'ws';
 import { startFake, fakeModel } from '../scripts/fake-sarvam.ts';
-import type { CallDetail, ServerEvent } from '../shared/types.ts';
+import type { CallDetail, ServerEvent, TranscriptEntry } from '../shared/types.ts';
 
 export const fake = await startFake();
 process.env.SARVAM_BASE_URL = fake.url;
@@ -43,7 +43,7 @@ export class Browser extends EventEmitter {
   of<T extends ServerEvent['type']>(type: T) { return this.events.filter((e) => e.type === type) as Extract<ServerEvent, { type: T }>[]; }
   get status() { return this.of('status').at(-1)?.status; }
   get lines() { return [...new Map(this.of('entry').map((e) => [e.entry.id, e.entry])).values()]; }
-  get aria() { return this.lines.filter((l) => l.kind === 'aria'); }
+  get aria() { return this.lines.filter((l) => l.kind === 'aria' && l.text !== '').sort((x, y) => x.id - y.id) as Extract<TranscriptEntry, { kind: 'aria' }>[]; }
   get record(): CallDetail | undefined { return this.of('record')[0]?.call; }
   async open() { await this.session.start(); await until(() => this.status === 'listening' && fake.sockets.size > 0, 'greeting to finish'); return this; }
   async turn(text: string) { const n = this.aria.length; await fake.say(text, 4); await until(() => this.aria.length > n && ['listening', 'ended'].includes(this.status!), `a reply to "${text}"`); return this.aria.at(-1)!.text; }

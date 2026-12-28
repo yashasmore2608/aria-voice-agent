@@ -73,7 +73,7 @@ export function useCall(hooks: Hooks) {
         case 'entry': return setCall((c) => {
           if (!c) return c;
           const i = c.entries.findIndex((x) => x.id === e.entry.id);
-          return { ...c, entries: i < 0 ? [...c.entries, e.entry] : c.entries.with(i, e.entry) };
+          return { ...c, entries: i < 0 ? [...c.entries, e.entry].sort((a, b) => a.id - b.id) : c.entries.with(i, e.entry) };
         });
         case 'reply_start': return player.begin(e.reply_id);
         case 'reply_end': return player.end();

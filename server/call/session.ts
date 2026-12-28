@@ -25,8 +25,10 @@ type NewEntry = TranscriptEntry extends infer T ? T extends TranscriptEntry ? Om
 interface Reply {
   id: number;
   abort: AbortController;
-  entry: AriaEntry | null;
-  sentences: { text: string; ms: number }[];
+  /** One line per stretch of speech. A tool call starts a new line, so the transcript shows the true order. */
+  entries: AriaEntry[];
+  newLine: boolean;
+  sentences: { text: string; ms: number; entry: AriaEntry }[];
   /** Sentences are fetched in parallel but sent in order through this chain. */
   queue: Promise<void>;
   playingSince: number | null;
@@ -158,7 +160,7 @@ export class CallSession {
 
   private onPartial(text: string) {
     this.send({ type: 'partial', text: `${this.held} ${text}`.trim() });
-    if (this.isPlaying && isInterruption(text, this.reply!.entry?.text ?? '')) this.interrupt();
+    if (this.isPlaying && isInterruption(text, this.textOf(this.reply!))) this.interrupt();
   }
 
   private onFinal(text: string) {
@@ -176,7 +178,7 @@ export class CallSession {
       if (this.isPlaying) {
         // "Yes" over Aria's last syllable is an answer. In the middle of her reply it is just "I'm listening".
         const answer = isBackchannel(text) && this.reply.allSent && this.msLeft(this.reply) < 1200;
-        if (!answer && !isInterruption(text, this.reply.entry?.text ?? '')) return;
+        if (!answer && !isInterruption(text, this.textOf(this.reply))) return;
       } else if (isBackchannel(text)) return;
       this.interrupt();
     }
@@ -210,7 +212,7 @@ export class CallSession {
   private newReply(): Reply {
     clearTimeout(this.silenceTimer);
     this.reply = {
-      id: ++this.replyCount, abort: new AbortController(), entry: null, sentences: [], queue: Promise.resolve(),
+      id: ++this.replyCount, abort: new AbortController(), entries: [], newLine: true, sentences: [], queue: Promise.resolve(),
       playingSince: null, allSent: false, endsCall: null, marks: null,
     };
     return this.reply;
@@ -231,6 +233,7 @@ export class CallSession {
           this.add({ kind: 'note', note: 'guard', text: `Stopped before speaking: "${event.original}" ${event.why}` });
         } else {
           usedTool = true;
+          reply.newLine = true;
           await this.onTool(event.name, event.args, event.result);
         }
       }
@@ -272,7 +275,13 @@ export class CallSession {
     if (reply.abort.signal.aborted) return;
     const { speed, voice } = getSettings();
     const audio = prefetch(speak(text, { speed, voice, language: this.brain.language }, reply.abort.signal, keep));
-    const sentence = { text, ms: 0 };
+    // The line gets its place now but stays hidden until its audio starts.
+    if (reply.newLine) {
+      reply.newLine = false;
+      reply.entries.push(this.add({ kind: 'aria', text: '', language: this.brain.language }, false) as AriaEntry);
+    }
+    const entry = reply.entries.at(-1)!;
+    const sentence = { text, ms: 0, entry };
     const send = async () => {
       for await (const chunk of audio) {
         if (reply.abort.signal.aborted) return;
@@ -282,7 +291,8 @@ export class CallSession {
         }
         if (reply.sentences.at(-1) !== sentence) {
           reply.sentences.push(sentence);
-          this.showSentence(reply, text);
+          entry.text += `${entry.text ? ' ' : ''}${text}`;
+          this.send({ type: 'entry', entry });
         }
         sentence.ms += msOfAudio(chunk.length);
         this.socket.send(chunk);
@@ -290,15 +300,6 @@ export class CallSession {
     };
     reply.queue = reply.queue.then(send);
     reply.queue.catch(() => {}); // reported by finishSending
-  }
-
-  private showSentence(reply: Reply, text: string) {
-    if (reply.entry) {
-      reply.entry.text += ` ${text}`;
-      this.send({ type: 'entry', entry: reply.entry });
-    } else {
-      reply.entry = this.add({ kind: 'aria', text, language: this.brain.language }) as AriaEntry;
-    }
   }
 
   private async finishSending(reply: Reply) {
@@ -311,6 +312,7 @@ export class CallSession {
     this.playbackTimer = setTimeout(() => this.onPlaybackFinished(reply.id), this.totalMs(reply) + 5000);
   }
 
+  private textOf = (reply: Reply) => reply.sentences.map((s) => s.text).join(' ');
   private totalMs = (reply: Reply) => reply.sentences.reduce((sum, s) => sum + s.ms, 0);
   private msLeft = (reply: Reply) => this.totalMs(reply) - (Date.now() - (reply.playingSince ?? Date.now()));
 
@@ -319,13 +321,14 @@ export class CallSession {
     if (reply?.id !== id || reply.playingSince) return;
     reply.playingSince = Date.now();
     this.setStatus('speaking');
-    if (reply.marks && reply.entry) {
+    const [first] = reply.entries;
+    if (reply.marks && first) {
       const { speechEnd, heard, firstText, firstAudio } = reply.marks;
       const latency: Latency = {
         total: Date.now() - speechEnd, turn_end: heard - speechEnd, llm: firstText - heard, tts: firstAudio - firstText,
       };
-      reply.entry.latency = latency;
-      this.send({ type: 'entry', entry: reply.entry });
+      first.latency = latency;
+      this.send({ type: 'entry', entry: first });
     }
   }
 
@@ -351,10 +354,9 @@ export class CallSession {
     if (reply.playingSince) {
       this.stopped = reply;
       this.trimToHeard(reply, Date.now() - reply.playingSince); // corrected below by the browser's exact figure
-    } else if (reply.entry) {
+    } else {
       // Aria had not started speaking, so the customer heard nothing.
-      reply.entry.text = '';
-      this.send({ type: 'entry', entry: reply.entry });
+      this.showOnly(reply, []);
     }
     this.send({ type: 'stop_audio' });
     this.setStatus('listening');
@@ -368,23 +370,32 @@ export class CallSession {
   /** Cuts the transcript, and Aria's own memory, back to what was actually heard. */
   private trimToHeard(reply: Reply, playedMs: number, correction = false) {
     let left = playedMs;
-    const heard: string[] = [];
+    const heard: { entry: AriaEntry; text: string }[] = [];
     for (const s of reply.sentences) {
-      if (left >= s.ms) heard.push(s.text);
+      if (left >= s.ms) heard.push(s);
       else {
         const words = s.text.split(' ');
         const n = Math.floor((left / s.ms) * words.length);
-        if (n > 0) heard.push(`${words.slice(0, n).join(' ')}…`);
+        if (n > 0) heard.push({ entry: s.entry, text: `${words.slice(0, n).join(' ')}…` });
         break;
       }
       left -= s.ms;
     }
-    const text = heard.join(' ');
+    const text = heard.map((h) => h.text).join(' ');
     if (correction) this.brain.correctHeard(text); else this.brain.onlyHeard(text);
-    if (reply.entry) {
-      reply.entry.text = text || '…';
-      reply.entry.interrupted = true;
-      this.send({ type: 'entry', entry: reply.entry });
+    this.showOnly(reply, heard);
+    const last = heard.at(-1)?.entry;
+    if (last) {
+      last.interrupted = true;
+      this.send({ type: 'entry', entry: last });
+    }
+  }
+
+  private showOnly(reply: Reply, parts: { entry: AriaEntry; text: string }[]) {
+    for (const entry of reply.entries) {
+      entry.text = parts.filter((p) => p.entry === entry).map((p) => p.text).join(' ');
+      entry.interrupted = undefined;
+      this.send({ type: 'entry', entry });
     }
   }
 
@@ -451,10 +462,10 @@ export class CallSession {
 
   // ---- Helpers ----
 
-  private add(entry: NewEntry): TranscriptEntry {
+  private add(entry: NewEntry, show = true): TranscriptEntry {
     const full = { id: this.call.transcript.length + 1, at: Date.now() - this.call.started_at, ...entry } as TranscriptEntry;
     this.call.transcript.push(full);
-    this.send({ type: 'entry', entry: full });
+    if (show) this.send({ type: 'entry', entry: full });
     return full;
   }
 

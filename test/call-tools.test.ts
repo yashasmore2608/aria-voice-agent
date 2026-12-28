@@ -26,8 +26,10 @@ it('verifies, asks, cancels, and saves a full record', async () => {
 it('fills the lookup gap with one short line and reports response time', async () => {
   await b.open();
   await b.turn('ORD 101 and 4321');
-  const reply = b.aria.at(-1)!;
-  expect(reply.text.match(/One moment/g)).toHaveLength(1);
+  // The true order: filler, then the lookup, then the answer that used it.
+  expect(b.lines.sort((x, y) => x.id - y.id).filter((l) => !('text' in l) || l.text).map((l) => l.kind)).toEqual(['aria', 'customer', 'aria', 'tool', 'aria']);
+  const reply = b.aria.at(-2)!;
+  expect(reply.text).toBe('One moment, let me check.');
   expect(reply.latency!.total).toBeGreaterThan(0);
   expect(reply.latency!.total).toBeLessThan(1500);
 });
