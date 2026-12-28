@@ -1,0 +1,19 @@
+# Render reads this file and sets up the service. The two secrets are typed in its dashboard.
+services:
+  - type: web
+    name: aria-aura-skincare
+    runtime: node
+    plan: free
+    region: singapore # the closest free region to Sarvam's servers in India
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false

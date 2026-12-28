@@ -97,7 +97,7 @@ export function useCall(hooks: Hooks) {
     };
     ws.onclose = () => {
       releaseAudio();
-      if (!over) latest.current.onError('The connection dropped. What was said so far is saved in Calls.');
+      if (!over) latest.current.onError('The connection dropped. Please start the call again.');
       // Keep the screen if a call happened. Go back to the start if it never began.
       setCall((c) => (c?.id ? { ...c, status: 'ended', writingUp: false } : null));
     };
