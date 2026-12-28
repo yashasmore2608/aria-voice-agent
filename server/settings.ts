@@ -5,8 +5,8 @@ import type { VoiceOption, VoiceSettings } from '../shared/types.ts';
 
 export const VOICES: VoiceOption[] = [
   { id: 'simran_enhi_customer', name: 'Simran', about: 'Built for mixed Hindi and English' },
-  { id: 'aparna_hi_customer', name: 'Aparna', about: 'Strongest in Hindi support calls' },
-  { id: 'ishita_enhi_customer', name: 'Ishita', about: 'Second mixed-language voice' },
+  { id: 'aparna_hi_customer', name: 'Aparna', about: 'Sarvam’s first pick for Hindi support' },
+  { id: 'ishita_enhi_customer', name: 'Ishita', about: 'Another mixed Hindi and English voice' },
 ];
 
 export const DEFAULTS: VoiceSettings = {

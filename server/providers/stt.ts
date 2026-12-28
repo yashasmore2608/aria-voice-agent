@@ -18,8 +18,8 @@ export const PAUSE_MS = { normal: 450, digits: 900 };
 
 const KEYTERMS = ['ORD', 'order ID', 'Aura Skincare', 'Aria', 'Vitamin C Serum', 'BlueDart', 'Delhivery', 'COD', 'UPI', 'refund'];
 
-// "auto" can pick any of 24 languages. Aria speaks two, and hi-IN with codemix covers both.
-const codeFor = (language: LanguageSetting) => (language === 'English' ? 'en-IN' : 'hi-IN');
+const codeFor = (language: LanguageSetting) =>
+  language === 'English' ? 'en-IN' : language === 'Auto' ? MODELS.sttAutoLanguage : 'hi-IN';
 
 export class SpeechToText {
   private ws: WebSocket | null = null;

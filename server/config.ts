@@ -16,6 +16,9 @@ export const config = {
 
 export const MODELS = {
   stt: 'saaras:v4',
+  // Recogniser language when the panel says Auto-detect. Hindi mode also hears English
+  // and Hinglish. `npm run check` tells you if your account needs 'auto' instead.
+  sttAutoLanguage: env.STT_AUTO_LANGUAGE || 'hi-IN',
   tts: 'bulbul:v4-flash',
   chat: 'sarvam-105b-conversations',
   // Same key, separate model: used when the main one is overloaded or slow.
