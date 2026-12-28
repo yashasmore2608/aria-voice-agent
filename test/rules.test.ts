@@ -137,6 +137,9 @@ describe('interruptions', () => {
     expect(looksUnfinished('My order number is')).toBe(true);
     expect(looksUnfinished('My order number is 103')).toBe(false);
   });
+  it.each(['I want to cancel my order', 'मुझे अपना order cancel करना है', 'I do not know my order number'])('does not wait after "%s"', (t) => {
+    expect(looksUnfinished(t)).toBe(false);
+  });
 });
 
 describe('speech', () => {

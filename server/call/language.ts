@@ -54,8 +54,10 @@ export function isInterruption(heard: string, ariaIsSaying: string): boolean {
   return said.filter((w) => !BACKCHANNEL.has(w)).length >= 2;
 }
 
+// Only words that cannot end a sentence. "Order" and "number" are not here:
+// "cancel my order" is complete, and waiting on it added 1.3 s to that reply.
 const DANGLING =
-  /(\b(is|my|the|and|but|because|number|order|id|digits|hai ki|aur|lekin|mera|to|for|a)|[\u0900-\u097F]*(और|लेकिन|मेरा|मेरी|नंबर|कि|क्योंकि))[\s,.…]*$/i;
+  /(\b(is|my|the|and|but|because|hai ki|aur|lekin|mera|meri|a)|(^|\s)(और|लेकिन|मेरा|मेरी|कि|क्योंकि))[\s,.…]*$/i;
 
 /** "My order number is…" followed by a pause is not the end of a turn. */
 export const looksUnfinished = (text: string) => DANGLING.test(text.trim()) && words(text).length < 14;
