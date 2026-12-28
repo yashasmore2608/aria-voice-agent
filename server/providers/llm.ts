@@ -40,7 +40,7 @@ async function post(body: unknown, signal: AbortSignal, affinity?: string): Prom
   }
   if (!res.ok) {
     console.error('[llm]', res.status, (await res.text()).slice(0, 300));
-    throw fromStatus('Language model', res.status);
+    throw fromStatus('Language model', res.status, res.headers.get('retry-after'));
   }
   return res;
 }
@@ -105,12 +105,30 @@ export async function* streamChat(opts: ChatOptions): AsyncGenerator<ChatChunk> 
   }
 }
 
-/** One answer that must match a JSON schema. Used after the call. */
+const MAX_WAIT_MS = 35_000;
+
+/**
+ * One answer that must match a JSON schema. Used after the call, when nobody is
+ * waiting on the line, so a busy provider is worth waiting for. Tries three times.
+ */
 export async function chatJson<T>(model: string, messages: ChatMessage[], name: string, schema: object): Promise<T> {
-  const res = await post({
-    model, messages, max_tokens: 4000, temperature: 0.1, reasoning_effort: 'low',
-    response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
-  }, AbortSignal.timeout(30_000));
-  const body = await res.json() as { choices: { message: { content: string } }[] };
-  return JSON.parse(body.choices[0].message.content) as T;
+  const ask = async () => {
+    const res = await post({
+      model, messages, max_tokens: 3000, temperature: 0.1,
+      response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
+    }, AbortSignal.timeout(30_000));
+    const body = await res.json() as { choices: { message: { content: string } }[] };
+    return JSON.parse(body.choices[0].message.content) as T;
+  };
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ask();
+    } catch (err) {
+      // A SyntaxError is an answer that arrived cut off, which is rare. Asking again fixes it.
+      const again = err instanceof SyntaxError || (err instanceof ProviderError && err.retryable);
+      if (!again || attempt === 3) throw err;
+      const wait = err instanceof ProviderError ? (err.waitMs ?? 1000) * attempt ** 2 : 0;
+      await new Promise((done) => setTimeout(done, Math.min(wait, MAX_WAIT_MS)));
+    }
+  }
 }

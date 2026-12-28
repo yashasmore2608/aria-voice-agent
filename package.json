@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check": "node --env-file-if-exists=.env scripts/check.ts",
-    "eval": "node --env-file-if-exists=.env scripts/eval.ts"
+    "eval": "node --env-file-if-exists=.env scripts/eval.ts",
+    "eval:score": "node --env-file-if-exists=.env scripts/eval-score.ts"
   },
   "dependencies": {
     "@fontsource-variable/anek-devanagari": "^6.0.0",

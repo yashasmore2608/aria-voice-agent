@@ -89,7 +89,7 @@ Not a mistake: tone, brevity, small talk, "one moment, let me check", asking for
 POLICIES
 ${POLICIES}
 
-VERIFIED ORDER FACTS
+VERIFIED ORDER FACTS (as they stand after the call, so an order cancelled during the call already shows as Cancelled)
 ${facts.verified.length ? JSON.stringify(facts.verified.map(orderFacts)) : 'No order was verified on this call.'}
 
 MANAGER'S GUIDANCE

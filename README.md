@@ -17,6 +17,7 @@ npm run dev               # open http://localhost:5173
 | --- | --- |
 | `npm test` | Rule tests and whole calls against a fake provider. No key or credits needed. |
 | `npm run eval` | 16 typed conversations with the real model, checking behaviour against the brief. |
+| `npm run eval:score` | Checks the scorer itself: clean calls must keep 100, calls with a planted mistake must lose marks on the right line. |
 | `npm run build && npm start` | Production build on port 8787. |
 
 ## How a call works
@@ -41,6 +42,7 @@ flowchart LR
     STT[Speech to text<br/>saaras:v4]
     LLM[Language model<br/>sarvam-105b]
     TTS[Voice<br/>bulbul:v4-flash]
+    REV[Reviewer model<br/>glm5.3-flash]
   end
   WS1 <--> Session
   Session <--> STT
@@ -50,6 +52,7 @@ flowchart LR
   Brain --> Guard --> Session
   Session <--> TTS
   Session -- after the call --> Review --> DB
+  Review <--> REV
   Panel --> DB
 ```
 

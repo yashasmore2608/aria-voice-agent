@@ -23,6 +23,7 @@ export const MODELS = {
   chat: 'sarvam-105b-conversations',
   // Same key, separate model: used when the main one is overloaded or slow.
   chatFallback: 'gemma4',
-  // After the call nobody is waiting, so the reviewer may take time to reason.
-  reviewer: 'sarvam-105b',
+  // Writes the record and the score. sarvam-105b missed planted mistakes here,
+  // see `npm run eval:score`. This one reasons first, which is fine once the call is over.
+  reviewer: 'glm5.3-flash',
 };

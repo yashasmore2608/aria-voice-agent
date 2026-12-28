@@ -11,12 +11,13 @@ const INTENTS = ['ORDER_STATUS', 'CANCEL_ORDER', 'RETURN_REQUEST', 'DAMAGED_PROD
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['customer_intent', 'resolution_status', 'customer_sentiment', 'call_summary'],
+  required: ['call_summary', 'customer_intent', 'resolution_status', 'customer_sentiment'],
   properties: {
+    // First, so the model works out what happened before it picks a label.
+    call_summary: { type: 'string', description: 'One or two short plain English sentences: what the customer wanted and what happened.' },
     customer_intent: { type: 'string', enum: INTENTS },
     resolution_status: { type: 'string', enum: ['RESOLVED', 'UNRESOLVED'] },
     customer_sentiment: { type: 'string', enum: ['POSITIVE', 'NEUTRAL', 'NEGATIVE'] },
-    call_summary: { type: 'string', description: 'One or two plain English sentences: what the customer wanted and what happened.' },
   },
 };
 type Written = Pick<CallRecord, 'customer_intent' | 'customer_sentiment' | 'call_summary'> & { resolution_status: 'RESOLVED' | 'UNRESOLVED' };
@@ -57,8 +58,13 @@ export async function writeRecord(call: CallDetail, { verified, settings }: Call
     written = { customer_intent: 'NONE', customer_sentiment: 'NEUTRAL', resolution_status: 'UNRESOLVED', call_summary: 'The customer did not say anything.' };
   } else {
     try {
-      written = await chatJson<Written>(MODELS.chat, [
-        { role: 'system', content: 'You write call records for a support manager. Use only what is in the transcript. RESOLVED means the customer got a correct answer or the action they asked for, including a clear and correct "no".' },
+      written = await chatJson<Written>(MODELS.reviewer, [
+        { role: 'system', content: `You write call records for a support manager. Use only what is in the transcript. RESOLVED means the customer got a correct answer or the action they asked for, including a clear and correct "no".
+
+customer_intent is the main reason the customer called:
+ORDER_STATUS: where an order is or when it arrives. CANCEL_ORDER: they asked to cancel. RETURN_REQUEST: they want to send an item back.
+DAMAGED_PRODUCT: an item arrived broken or faulty. POLICY_QUESTION: shipping cost, delivery time, COD, offers or return rules in general.
+SPEAK_TO_HUMAN: only if the customer themselves asked for a person. OTHER: anything else.` },
         { role: 'user', content: asLines(call.transcript) },
       ], 'call_record', SCHEMA);
     } catch (err) {
