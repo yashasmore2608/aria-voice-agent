@@ -49,7 +49,7 @@ export function VoicePanel({ settings, voices, onChange, onReset, onError }: Pro
       <div className="control">
         <label htmlFor="speed">Speed <output>{settings.speed.toFixed(2).replace(/0$/, '')}x</output></label>
         <input id="speed" type="range" min={0.7} max={1.3} step={0.05} value={settings.speed}
-          style={{ '--fill': `${((settings.speed - 0.7) / 0.6) * 100}%` } as React.CSSProperties}
+          style={{ '--at': `${((settings.speed - 0.7) / 0.6) * 100}%` } as React.CSSProperties}
           onChange={(e) => onChange({ speed: Number(e.target.value) })} />
       </div>
 
@@ -57,7 +57,7 @@ export function VoicePanel({ settings, voices, onChange, onReset, onError }: Pro
         <legend>Tone</legend>
         <div className="tones">
           {(Object.keys(TONES) as Tone[]).map((t) => (
-            <button key={t} data-tone={t} aria-pressed={settings.tone === t} onClick={() => onChange({ tone: t })}>{t}</button>
+            <button key={t} aria-pressed={settings.tone === t} onClick={() => onChange({ tone: t })}>{t}</button>
           ))}
         </div>
         <p className="sample">{TONES[settings.tone]}</p>
@@ -66,7 +66,7 @@ export function VoicePanel({ settings, voices, onChange, onReset, onError }: Pro
       <fieldset className="control">
         <legend>Voice</legend>
         {voices.map((v) => (
-          <div key={v.id} className="voice" data-on={settings.voice === v.id}>
+          <div key={v.id} className="voice">
             <button className="icon-button round" onClick={() => preview(v.id)} aria-label={playing === v.id ? `Stop ${v.name}` : `Preview ${v.name}`}>
               {playing === v.id ? <Stop size={16} /> : <Play size={16} />}
             </button>

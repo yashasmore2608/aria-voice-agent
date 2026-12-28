@@ -20,7 +20,7 @@ app.use(express.json({ limit: '20kb' }));
 // ---- What the page needs when it opens ----
 app.get('/api/state', async (_req, res) => {
   const [orders, calls] = await Promise.all([listOrders(), listCalls()]);
-  res.json({ settings: getSettings(), voices: VOICES, orders, calls, has_key: Boolean(config.sarvamKey), max_call_ms: config.maxCallMs });
+  res.json({ settings: getSettings(), voices: VOICES, orders, calls, has_key: Boolean(config.sarvamKey) });
 });
 app.get('/api/health', (_req, res) => { res.json({ ok: true, live_calls: live.size }); });
 

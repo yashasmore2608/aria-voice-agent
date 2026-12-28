@@ -6,9 +6,9 @@ import { Bars, HangUp, Mic, MicOff, Phone } from './icons.tsx';
 
 const WORDS = { connecting: 'Connecting', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking', ended: 'Call ended' };
 
-interface Props { live: ReturnType<typeof useCall>; onCall: boolean; settings: VoiceSettings | null; limit: number; onStart(): void; onShow(): void }
+interface Props { live: ReturnType<typeof useCall>; onCall: boolean; settings: VoiceSettings | null; onStart(): void; onShow(): void }
 
-export function CallBar({ live, onCall, settings, limit, onStart, onShow }: Props) {
+export function CallBar({ live, onCall, settings, onStart, onShow }: Props) {
   const { call } = live;
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -26,25 +26,18 @@ export function CallBar({ live, onCall, settings, limit, onStart, onShow }: Prop
         <span className="cover small"><Bars moving={call?.status === 'speaking'} /></span>
         <span className="row-text">
           <b>{call?.verified?.customer ?? (onCall ? 'New caller' : 'Aria')}</b>
-          <span>{call?.verified ? `${call.verified.order_id} verified` : onCall ? 'Not verified yet' : 'Ready for a call'}</span>
+          <span>{!onCall ? 'Ready for a call' : `${clock(elapsed)} · ${call?.verified ? `${call.verified.order_id} verified` : 'not verified yet'}`}</span>
         </span>
       </button>
 
-      <div className="centre">
-        <div className="buttons">
-          <span className="status" data-status={onCall ? call?.status : 'idle'} role="status">{onCall && call ? WORDS[call.status] : ''}</span>
-          {onCall
-            ? <button className="main end" onClick={live.end} aria-label="End call"><HangUp /></button>
-            : <button className="main" onClick={onStart} disabled={call?.writingUp} aria-label="Start call"><Phone /></button>}
-          <button className="icon-button" onClick={live.toggleMute} disabled={!onCall} aria-pressed={live.muted} aria-label={live.muted ? 'Unmute microphone' : 'Mute microphone'}>
-            {live.muted ? <MicOff size={20} /> : <Mic size={20} />}
-          </button>
-        </div>
-        <div className="progress">
-          <span>{clock(elapsed)}</span>
-          <i><b style={{ width: `${Math.min(100, (elapsed / limit) * 100)}%` }} /></i>
-          <span>{clock(limit)}</span>
-        </div>
+      <div className="buttons">
+        <span className="status" data-status={onCall ? call?.status : 'idle'} role="status">{onCall && call ? WORDS[call.status] : ''}</span>
+        {onCall
+          ? <button className="main end" onClick={live.end} aria-label="End call"><HangUp /></button>
+          : <button className="main" onClick={onStart} disabled={call?.writingUp} aria-label="Start call"><Phone /></button>}
+        <button className="icon-button" onClick={live.toggleMute} disabled={!onCall} aria-pressed={live.muted} aria-label={live.muted ? 'Unmute microphone' : 'Mute microphone'}>
+          {live.muted ? <MicOff size={20} /> : <Mic size={20} />}
+        </button>
       </div>
 
       <div className="stats">

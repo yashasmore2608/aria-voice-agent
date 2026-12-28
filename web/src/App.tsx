@@ -17,7 +17,6 @@ export function App() {
   const [voices, setVoices] = useState<VoiceOption[]>([]);
   const [settings, setSettings] = useState<VoiceSettings | null>(null);
   const [opened, setOpened] = useState<CallDetail | null>(null);
-  const [limit, setLimit] = useState(8 * 60_000);
   const [error, setError] = useState('');
 
   const report = useCallback((err: unknown) => setError(err instanceof Error ? err.message : String(err)), []);
@@ -25,7 +24,7 @@ export function App() {
 
   useEffect(() => {
     api.state().then((s) => {
-      setOrders(s.orders); setCalls(s.calls); setVoices(s.voices); setSettings(s.settings); setLimit(s.max_call_ms);
+      setOrders(s.orders); setCalls(s.calls); setVoices(s.voices); setSettings(s.settings);
       if (!s.has_key) setError('Calls are off: the server has no SARVAM_API_KEY. Add it to .env and restart.');
     }).catch(report);
   }, [report]);
@@ -45,12 +44,13 @@ export function App() {
     api.saveSettings(patch).then((saved) => { if (mine === saves.current) setSettings(saved); }).catch(report);
   }, [report]);
 
-  const startCall = () => { setError(''); setOpened(null); void live.start(); };
-  const openCall = (id: string) => api.call(id).then((c) => { if (!onCall) live.clear(); setOpened(c); }).catch(report);
-  const tone = opened?.record?.voice_settings.tone ?? settings?.tone ?? 'Friendly';
+  // On a phone the call sits above the lists, so bring it into view.
+  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const startCall = () => { setError(''); setOpened(null); toTop(); void live.start(); };
+  const openCall = (id: string) => api.call(id).then((c) => { if (!onCall) live.clear(); setOpened(c); toTop(); }).catch(report);
 
   return (
-    <div className="app" data-tone={tone}>
+    <div className="app">
       <aside className="left">
         <OrdersCard orders={orders} onReset={() => api.resetOrders().then(setOrders).catch(report)} />
         <CallsCard calls={calls} openId={opened?.id ?? null} onOpen={openCall} />
@@ -73,7 +73,7 @@ export function App() {
           onReset={() => api.resetSettings().then(setSettings).catch(report)} />
       )}
 
-      <CallBar live={live} onCall={onCall} settings={settings} limit={limit} onStart={startCall} onShow={() => setOpened(null)} />
+      <CallBar live={live} onCall={onCall} settings={settings} onStart={startCall} onShow={() => setOpened(null)} />
     </div>
   );
 }

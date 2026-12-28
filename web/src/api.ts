@@ -8,7 +8,7 @@ async function ask<T>(method: string, path: string, body?: unknown): Promise<T> 
   return res.json();
 }
 
-export interface AppState { settings: VoiceSettings; voices: VoiceOption[]; orders: Order[]; calls: CallListItem[]; has_key: boolean; max_call_ms: number }
+export interface AppState { settings: VoiceSettings; voices: VoiceOption[]; orders: Order[]; calls: CallListItem[]; has_key: boolean }
 
 export const api = {
   state: () => ask<AppState>('GET', '/state'),

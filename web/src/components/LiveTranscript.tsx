@@ -4,7 +4,7 @@ import { clock, seconds } from '../format.ts';
 import { ToolLine } from './ToolLine.tsx';
 import { HandoffCard } from './HandoffCard.tsx';
 
-/** The call as a lyrics screen: Aria's lines in white, the customer's in black. */
+/** The call as it happens: Aria's lines in full white, the customer's slightly dimmed. */
 export function LiveTranscript({ call }: { call: LiveCall }) {
   const box = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -14,7 +14,7 @@ export function LiveTranscript({ call }: { call: LiveCall }) {
   }, [call.entries, call.partial, call.handoff]);
 
   return (
-    <div className="lyrics scroll" ref={box} aria-live="polite" aria-label="Live transcript"
+    <div className="call-screen scroll" ref={box} aria-live="polite" aria-label="Live transcript"
       onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120; }}>
       {call.entries.map((e) => {
         if (e.kind === 'tool') return <p key={e.id} className="aside"><ToolLine entry={e} /></p>;

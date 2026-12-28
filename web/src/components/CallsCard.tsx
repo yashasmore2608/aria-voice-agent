@@ -18,7 +18,7 @@ export function CallsCard({ calls, openId, onOpen }: Props) {
         {shown.map((c) => (
           <li key={c.id}>
             <button className="row" aria-current={c.id === openId} onClick={() => onOpen(c.id)}>
-              <span className="cover small score" data-tone={c.record?.voice_settings.tone}>{c.score ?? '–'}</span>
+              <span className="cover small score">{c.score ?? '–'}</span>
               <span className="row-text">
                 <b>{intentName(c.record?.customer_intent)}</b>
                 <span>{[c.record?.order_id, c.ended_at && clock(c.ended_at - c.started_at), when(c.started_at)].filter(Boolean).join(' · ')}</span>
