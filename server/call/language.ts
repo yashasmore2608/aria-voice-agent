@@ -6,24 +6,31 @@ const DEVANAGARI = /[\u0900-\u097F]/;
 const words = (text: string) => text.toLowerCase().match(/[\u0900-\u097F]+|[a-z']+/g) ?? [];
 
 // Hindi words people type or that speech-to-text writes in Latin letters.
+// Words that are also English (do, main, par, hum, ho) are left out on purpose.
 const ROMAN_HINDI = new Set(
-  `mera meri mere mujhe mujhko main hum aap aapka aapki kya kyu kyun kab kahan kaha kaise kitna kitne kitni hai hain
-  tha thi ho hoga hogi raha rahi rahe karo karna karni kar kardo kijiye dijiye do diya chahiye nahi nahin haan haanji ji
-  acha accha theek thik bilkul abhi aur lekin magar par se ko ka ki ke wala wali yeh ye woh wo bhai batao bataiye
+  `mera meri mere mujhe mujhko aap aapka aapki kya kyu kyun kab kahan kaha kaise kitna kitne kitni hai hain
+  tha thi hoga hogi raha rahi rahe karo karna karni kar kardo kijiye dijiye diya chahiye nahi nahin haan haanji ji
+  acha accha theek thik bilkul abhi aur lekin magar se ko ka ki ke wala wali yeh ye woh wo bhai batao bataiye
   bolo boliye ruko suno namaste shukriya dhanyavaad paisa paise wapas toota tuta mila aaya gaya saman`.split(/\s+/),
 );
 
-// Latin words that belong to plain Hindi speech too, so they do not make a sentence Hinglish.
-const NEUTRAL = new Set(['ord', 'order', 'aria', 'aura', 'ok', 'okay', 'hello', 'hi', 'sir', 'madam', 'number', 'phone']);
+// Latin words that say nothing about the language: common in plain Hindi speech,
+// or part of reading out an ID ("order ID 106 and digits 2468").
+const NEUTRAL = new Set(
+  `ord order aria aura ok okay hello hi sir madam number phone id digit digits last and is
+  zero oh one two three four five six seven eight nine`.split(/\s+/),
+);
 
 /** Very short or neutral lines ("okay", "103") keep whatever language the call is already in. */
 export function detectLanguage(text: string, previous: Language): Language {
   let hindi = 0, english = 0;
+  const native = DEVANAGARI.test(text);
   for (const w of words(text)) {
     if (DEVANAGARI.test(w) || ROMAN_HINDI.has(w)) hindi++;
     else if (!NEUTRAL.has(w)) english++;
   }
-  if (hindi === 0) return english >= 2 ? 'English' : previous;
+  // One Hindi-looking word in an all-Latin line is more likely a coincidence than a language switch.
+  if (hindi === 0 || (!native && hindi === 1 && english >= 2)) return english >= 2 ? 'English' : previous;
   if (hindi + english < 2) return previous === 'English' ? 'Hindi' : previous;
   return english / (hindi + english) >= 0.15 ? 'Hinglish' : 'Hindi';
 }

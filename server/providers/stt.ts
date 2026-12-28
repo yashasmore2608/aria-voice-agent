@@ -14,9 +14,7 @@ export interface SttHandlers {
 }
 
 /** Pause that ends a turn. Longer when the customer is reading out an ID, because people pause between digits. */
-export const PAUSE_MS = { normal: 450, digits: 900 };
-
-const KEYTERMS = ['ORD', 'order ID', 'Aura Skincare', 'Aria', 'Vitamin C Serum', 'BlueDart', 'Delhivery', 'COD', 'UPI', 'refund'];
+export const PAUSE_MS = { normal: 450, digits: 750 };
 
 const codeFor = (language: LanguageSetting) =>
   language === 'English' ? 'en-IN' : language === 'Auto' ? MODELS.sttAutoLanguage : 'hi-IN';
@@ -47,7 +45,8 @@ export class SpeechToText {
       silence_duration_ms: String(this.pauseMs),
       min_speech_duration_ms: '200',
       threshold: '0.4', // a little stricter than the default, to ignore room noise
-      keyterms: JSON.stringify(KEYTERMS),
+      // No `keyterms`: with them, "my rose toner arrived broken" was heard as
+      // "my Aura Skincare arrived broken". Without them every test line was right.
     });
     const ws = new WebSocket(`${config.sarvamUrl.replace(/^http/, 'ws')}/speech-to-text-realtime/ws?${params}`, {
       headers: { 'api-subscription-key': config.sarvamKey },
