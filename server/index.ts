@@ -1,13 +1,14 @@
 import { createServer } from 'node:http';
 import express from 'express';
 import { WebSocketServer } from 'ws';
+import { waitUntil } from '@vercel/functions';
 import { config } from './config.ts';
 import { getCall, initDb, listCalls, listOrders, resetOrders } from './db.ts';
 import { GREETING } from './agent/prompt.ts';
 import { speakWav } from './providers/tts.ts';
 import { ProviderError } from './providers/errors.ts';
 import { CallSession } from './call/session.ts';
-import { getSettings, loadSettings, resetSettings, updateSettings, VOICES } from './settings.ts';
+import { loadSettings, resetSettings, updateSettings, VOICES } from './settings.ts';
 import type { ClientEvent, VoiceSettings } from '../shared/types.ts';
 
 await initDb();
@@ -19,8 +20,8 @@ app.use(express.json({ limit: '20kb' }));
 
 // ---- What the page needs when it opens ----
 app.get('/api/state', async (_req, res) => {
-  const [orders, calls] = await Promise.all([listOrders(), listCalls()]);
-  res.json({ settings: getSettings(), voices: VOICES, orders, calls, has_key: Boolean(config.sarvamKey) });
+  const [orders, calls, settings] = await Promise.all([listOrders(), listCalls(), loadSettings()]);
+  res.json({ settings, voices: VOICES, orders, calls, has_key: Boolean(config.sarvamKey) });
 });
 app.get('/api/health', (_req, res) => { res.json({ ok: true, live_calls: live.size }); });
 
@@ -31,7 +32,7 @@ app.post('/api/settings/reset', async (_req, res) => { res.json(applyLive(await 
 
 app.get('/api/voices/:id/preview', async (req, res) => {
   if (!VOICES.some((v) => v.id === req.params.id)) { res.status(404).json({ error: 'No such voice.' }); return; }
-  const { tone, language, speed } = getSettings();
+  const { tone, language, speed } = await loadSettings();
   const lang = language === 'Auto' ? 'Hinglish' : language;
   const wav = await speakWav(GREETING[tone][lang], { voice: req.params.id, speed, language: lang });
   res.type('audio/wav').set('cache-control', 'no-store').send(wav);
@@ -74,13 +75,16 @@ server.on('upgrade', (req, socket, head) => {
       if (isBinary) return call.onAudio(data as Buffer);
       try { call.onClient(JSON.parse(data.toString()) as ClientEvent); } catch { /* ignore a malformed message */ }
     });
-    ws.on('close', () => { live.delete(call); void call.finish('disconnected'); });
+    ws.on('close', () => { live.delete(call); waitUntil(call.finish('disconnected')); }); // keeps Vercel awake until the record is saved
     ws.on('error', () => ws.close());
     call.start().catch((err) => { console.error('[call] could not start', err); refuse('The call could not be started. Please try again.'); });
   });
 });
 
-server.listen(config.port, () => {
+// On Vercel the platform does the listening, see api/server.ts.
+if (!process.env.VERCEL) server.listen(config.port, () => {
   console.log(`Aria is on http://localhost:${config.port}`);
   if (!config.sarvamKey) console.warn('SARVAM_API_KEY is empty. The page will open, but calls need a key.');
 });
+
+export default server;

@@ -39,18 +39,30 @@ export function clean(input: Partial<Record<keyof VoiceSettings, unknown>>, curr
 
 let current = DEFAULTS;
 
-export async function loadSettings() {
+// Reads and saves run one at a time, so a slow read cannot undo a newer save.
+let queue: Promise<unknown> = Promise.resolve();
+const inOrder = <T>(job: () => Promise<T>): Promise<T> => {
+  const result = queue.then(job);
+  queue = result.catch(() => {});
+  return result;
+};
+
+async function read() {
   const saved = await readSetting('voice');
   if (saved) current = clean(JSON.parse(saved), DEFAULTS);
+  return current;
 }
+
+/** The host may run several copies of this server, so the database has the final say. */
+export const loadSettings = () => inOrder(read);
 
 /** Live calls read this before every reply, which is why changes apply mid-call. */
 export const getSettings = () => current;
 
-export async function updateSettings(patch: Partial<VoiceSettings>) {
-  current = clean(patch, current);
+export const updateSettings = (patch: Partial<VoiceSettings>) => inOrder(async () => {
+  current = clean(patch, await read());
   await writeSetting('voice', JSON.stringify(current));
   return current;
-}
+});
 
 export const resetSettings = () => updateSettings(DEFAULTS);

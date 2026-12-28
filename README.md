@@ -78,16 +78,18 @@ A support manager cannot listen to every call, and an average score does not tel
 
 ## Deploy
 
-The app needs a long-running server for WebSockets, so it runs on Render, not on serverless functions.
+The app runs on Vercel. The page is served as static files, and `api/server.ts` runs the same Node server as one function in Mumbai, WebSockets included.
 
-1. Create a free database at [turso.tech](https://turso.tech) and copy its URL and a token.
-2. On Render choose **New → Blueprint**, pick this repository, and enter `SARVAM_API_KEY`, `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
-3. Free Render services sleep after 15 quiet minutes. Point a free uptime monitor at `/api/health` every 10 minutes to keep the link awake.
+1. Import this repository on Vercel. `vercel.json` has the build settings.
+2. In the project, open **Storage** and add a free Turso database. Vercel's own disk is temporary, so settings and call history need it.
+3. Under **Settings → Environment Variables**, add `SARVAM_API_KEY` and `MAX_CALL_MINUTES=4`, and check that `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are there. Then redeploy.
+
+Vercel's free plan closes every connection after 5 minutes. Calls end at 4, which leaves time to write the record and score.
 
 ## Limits
 
 - There is no login on the manager side. Anyone with the link can change settings, and everyone shares the same orders.
 - "Delivered 3 days ago" is stored as a fixed number of days, so the mock orders never age.
 - The handoff is simulated, as the brief asks.
-- The server allows 5 calls at once and 8 minutes per call, to protect the free credits.
+- To protect the credits, each copy of the server takes 5 calls at once. A call lasts up to 8 minutes locally and 4 on Vercel.
 - Interruptions depend on the browser's echo cancellation. Very loud speakers next to the microphone can still confuse it.

@@ -134,6 +134,7 @@ export type ServerEvent =
 /** Browser to server. Microphone audio travels separately as binary frames. */
 export type ClientEvent =
   | { type: 'end' }
+  | { type: 'settings_changed' }
   | { type: 'playback_started'; reply_id: number }
   | { type: 'playback_finished'; reply_id: number }
   | { type: 'playback_stopped'; reply_id: number; played_ms: number };

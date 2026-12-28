@@ -15,7 +15,7 @@ import { msOfAudio, speak } from '../providers/tts.ts';
 import { ProviderError } from '../providers/errors.ts';
 import { writeRecord } from '../review/record.ts';
 import { scoreCall } from '../review/score.ts';
-import { getSettings } from '../settings.ts';
+import { getSettings, loadSettings } from '../settings.ts';
 import { isBackchannel, isGoodbye, isInterruption, looksUnfinished } from './language.ts';
 import type { CallDetail, CallStatus, ClientEvent, Latency, ServerEvent, ToolName, TranscriptEntry, VoiceSettings } from '../../shared/types.ts';
 
@@ -87,8 +87,10 @@ export class CallSession {
 
   async start() {
     const startedAt = Date.now();
+    const [id, settings] = await Promise.all([createCall(startedAt), loadSettings()]);
+    this.settings = settings;
     this.call = {
-      id: await createCall(startedAt), started_at: startedAt, ended_at: null, end_reason: null,
+      id, started_at: startedAt, ended_at: null, end_reason: null,
       record: null, score: null, handoff: null, transcript: [],
     };
     this.brain = new Brain(this.call.id);
@@ -115,6 +117,9 @@ export class CallSession {
   onClient(event: ClientEvent) {
     switch (event.type) {
       case 'end': return void this.finish('customer_ended');
+      // The save may have reached another copy of the server, so fetch it here too.
+      case 'settings_changed':
+        return void loadSettings().then((s) => this.onSettings(s), (err) => console.error('[call] could not reload settings', err));
       case 'playback_started': return this.onPlaybackStarted(event.reply_id);
       case 'playback_finished': return this.onPlaybackFinished(event.reply_id);
       case 'playback_stopped': return this.onPlaybackStopped(event.reply_id, event.played_ms);

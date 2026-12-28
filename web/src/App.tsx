@@ -34,6 +34,7 @@ export function App() {
     onRecord: (call) => { setOpened(call); void refreshCalls(); },
     onError: setError,
   });
+  const { settingsChanged } = live;
   const onCall = live.call !== null && live.call.status !== 'ended';
 
   // Show the change at once, then save. Answers to older saves are ignored so a dragged slider never jumps back.
@@ -41,8 +42,8 @@ export function App() {
   const change = useCallback((patch: Partial<VoiceSettings>) => {
     setSettings((s) => s && { ...s, ...patch });
     const mine = ++saves.current;
-    api.saveSettings(patch).then((saved) => { if (mine === saves.current) setSettings(saved); }).catch(report);
-  }, [report]);
+    api.saveSettings(patch).then((saved) => { settingsChanged(); if (mine === saves.current) setSettings(saved); }).catch(report);
+  }, [report, settingsChanged]);
 
   // On a phone the call sits above the lists, so bring it into view.
   const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -70,7 +71,7 @@ export function App() {
 
       {settings && (
         <VoicePanel settings={settings} voices={voices} onChange={change} onError={report}
-          onReset={() => api.resetSettings().then(setSettings).catch(report)} />
+          onReset={() => api.resetSettings().then((s) => { settingsChanged(); setSettings(s); }).catch(report)} />
       )}
 
       <CallBar live={live} onCall={onCall} settings={settings} onStart={startCall} onShow={() => setOpened(null)} />

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { writeSetting } from '../server/db.ts';
 import { b, fake, getSettings, until, updateSettings, useCalls } from './harness.ts';
 
 useCalls();
@@ -23,6 +24,21 @@ it('applies speed, tone and voice from the next reply', async () => {
   expect(fake.state.llmRequests.at(-1)!.messages[0].content).toContain('Tone: Formal');
   expect(fake.state.sttConfig).toContainEqual({ event: 'config.update', language_code: 'en-IN' });
   expect(b.lines.some((l) => l.kind === 'note' && l.note === 'settings')).toBe(true);
+});
+
+it('picks up a change that was saved by another copy of the server', async () => {
+  await b.open();
+  await writeSetting('voice', JSON.stringify({ ...getSettings(), speed: 1.3, tone: 'Formal' }));
+  b.session.onClient({ type: 'settings_changed' });
+  await until(() => b.lines.some((l) => l.kind === 'note' && l.note === 'settings'), 'the settings note');
+  await b.turn('where is my order');
+  expect(fake.state.ttsRequests.at(-1)).toMatchObject({ pace: 1.3 });
+  expect(fake.state.llmRequests.at(-1)!.messages[0].content).toContain('Tone: Formal');
+});
+
+it('keeps both changes when two saves arrive together', async () => {
+  await Promise.all([updateSettings({ speed: 1.2 }), updateSettings({ tone: 'Formal' })]);
+  expect(getSettings()).toMatchObject({ speed: 1.2, tone: 'Formal' });
 });
 
 it('ends after a goodbye', async () => {

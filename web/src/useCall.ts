@@ -109,9 +109,14 @@ export function useCall(hooks: Hooks) {
     else { ws?.close(); releaseAudio(); setCall(null); }
   }, [releaseAudio]);
 
+  const settingsChanged = useCallback(() => {
+    const ws = parts.current?.ws;
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'settings_changed' } satisfies ClientEvent));
+  }, []);
+
   const toggleMute = useCallback(() => setMuted((m) => { parts.current?.mic.mute(!m); return !m; }), []);
 
   useEffect(() => () => { parts.current?.ws.close(); releaseAudio(); }, [releaseAudio]);
 
-  return { call, start, end, muted, toggleMute, clear: () => setCall(null) };
+  return { call, start, end, settingsChanged, muted, toggleMute, clear: () => setCall(null) };
 }

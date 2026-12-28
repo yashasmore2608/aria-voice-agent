@@ -6,7 +6,7 @@ export const config = {
   sarvamKey: env.SARVAM_API_KEY ?? '',
   // Overridden in tests, which run against scripts/fake-sarvam.ts.
   sarvamUrl: env.SARVAM_BASE_URL ?? 'https://api.sarvam.ai',
-  databaseUrl: env.TURSO_DATABASE_URL || 'file:data/aria.db',
+  databaseUrl: env.TURSO_DATABASE_URL || (env.VERCEL ? 'file:/tmp/aria.db' : 'file:data/aria.db'),
   databaseToken: env.TURSO_AUTH_TOKEN || undefined,
   maxConcurrentCalls: Number(env.MAX_CONCURRENT_CALLS || 5),
   maxCallMs: Number(env.MAX_CALL_MINUTES || 8) * 60_000,
