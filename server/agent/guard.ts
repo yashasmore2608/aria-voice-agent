@@ -16,6 +16,10 @@ const numbersIn = (text: string) => (text.match(/\d[\d,]*/g) ?? []).map((n) => N
 
 const DONE_REFUND =
   /\b(refund|replacement|return)\b[^.?!।]{0,40}\b(approved|processed|initiated|issued|arranged|confirmed)\b|\b(approved|processed|initiated|issued)\b[^.?!।]{0,25}\b(refund|replacement)\b|(refund|रिफंड|रिफ़ंड|replacement)[^.?!।]{0,30}(approve|process|initiate|कर दिया|कर दी|हो गया|हो गई)/i;
+// "I'll arrange a replacement" is a promise too, even before anything is done.
+const OFFERS_REFUND =
+  /\b(i'll|i will|i can|i'm going to|let me|me to|we'll|we will|we can|you'll|you will)\b[^.?!।]{0,40}\b(arrange|send|give|get|issue|process|help|start|receive|offer)\b[^.?!।]{0,30}\b(refund|replacement)\b(?! (policy|rule))|(refund|replacement|रिफंड|रिफ़ंड|रिप्लेसमेंट)[^.?!।]{0,30}(करती हूँ|करती हूं|कर रही|कर देती|करवा|कर दूँगी|कर दूंगी|करूँगी|करूंगी|कर सकती|दिला|भेज|मिल जाएगा|मिल जाएगी)/i;
+const HANDING_OVER = /\b(connect|colleague|team|person)\b|(साथी|टीम)/i;
 const DONE_CANCEL =
   /\b(has been|have|is now|been|successfully|i've) cancell?ed\b|(cancel|कैंसल|कैंसिल|रद्द)\s*(कर दिया|हो गया|हो चुका|कर दी)/i;
 const NEGATED = /\b(not|no|cannot|can't|unable|once|if|until|only|haven't|hasn't|never)\b|n't\b|(नहीं|अगर|जब तक|बिना)/i;
@@ -26,6 +30,9 @@ export function checkSentence(sentence: string, facts: GuardFacts): Violation | 
 
   if (!negated && DONE_REFUND.test(sentence)) {
     return { area: 'policy', points: 25, why: 'Promised a refund, return or replacement as done. Aria has no tool that can do that.', better: 'I can explain our return policy, or connect you to a colleague who can help.' };
+  }
+  if (!negated && OFFERS_REFUND.test(sentence) && !HANDING_OVER.test(sentence)) {
+    return { area: 'policy', points: 15, why: 'Offered to arrange a refund or replacement. Aria cannot do that, only a colleague can.', better: 'I can connect you to a colleague who can look into this for you.' };
   }
   if (!negated && DONE_CANCEL.test(sentence) && !orders.some((o) => o.status === 'Cancelled')) {
     return { area: 'accuracy', points: 30, why: 'Said an order was cancelled, but no order was cancelled.', better: 'Let me confirm first: shall I cancel this order?' };

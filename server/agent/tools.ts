@@ -69,7 +69,7 @@ export const TOOL_SCHEMAS = [
             type: 'string',
             enum: ['DAMAGED_PRODUCT', 'CUSTOMER_REQUEST', 'NOT_COVERED_BY_POLICY', 'VERIFICATION_FAILED'],
           },
-          summary: { type: 'string', description: 'One or two English sentences for the colleague: what happened and what the customer wants.' },
+          summary: { type: 'string', description: 'One short English sentence with only what the customer told you, for example "The bottle arrived broken." Leave out order status, dates, verification and policy: those are added for you. Write "the customer", never he or she.' },
         },
         required: ['reason', 'summary'],
       },
@@ -112,7 +112,7 @@ export function orderFacts(order: Order) {
       ? `open, ${RULES.returnDays - days} days left, only if unopened and unused`
       : `closed, it was delivered ${days} days ago and the limit is ${RULES.returnDays} days`,
     damage_report_window: !delivered ? 'not delivered yet' : days * 24 <= RULES.damageHours
-      ? 'open, transfer to a human for a replacement'
+      ? 'open, transfer to a human'
       : `closed, the limit is ${RULES.damageHours} hours after delivery. Say so honestly, then transfer to a human`,
   };
 }
@@ -182,15 +182,23 @@ async function cancelOrder(args: Record<string, unknown>, ctx: CallContext): Pro
 
 const REASONS: HandoffReason[] = ['DAMAGED_PRODUCT', 'CUSTOMER_REQUEST', 'NOT_COVERED_BY_POLICY', 'VERIFICATION_FAILED'];
 
+/** The model words the problem. Everything a colleague will rely on is written here, from the order. */
+function handoffSummary(said: string, order: Order | null): string {
+  const problem = said.trim().slice(0, 300) || 'The customer asked to speak to a person.';
+  if (!order) return `${problem} No order was verified.`;
+  const days = order.delivered_days_ago;
+  const delivered = days === null ? '' : `, ${days * 24 <= RULES.damageHours ? 'within' : 'past'} the ${RULES.damageHours}-hour limit for reporting damage`;
+  return `${problem} Phone digits matched. Order is ${order.status}${delivered}.`;
+}
+
 async function transferToHuman(args: Record<string, unknown>, ctx: CallContext): Promise<ToolResult> {
-  // Name and order come from the verified order, never from the model.
   const order = [...ctx.verified.values()].at(-1) ?? null;
   ctx.handoff = {
     customer: order?.customer ?? 'Not verified',
     order_id: order?.id ?? null,
     item: order?.item ?? null,
     reason: REASONS.includes(args.reason as HandoffReason) ? (args.reason as HandoffReason) : 'CUSTOMER_REQUEST',
-    summary: String(args.summary ?? '').slice(0, 400) || 'The customer asked to speak to a person.',
+    summary: handoffSummary(String(args.summary ?? ''), order),
   };
   return { ok: true, next: 'Say you are connecting them to a colleague who already has the details. One sentence. Do not ask anything else.' };
 }

@@ -103,11 +103,14 @@ describe('guard', () => {
   it.each([
     'Your refund has been approved.', "I've processed your refund already.", 'आपका refund process हो गया है।',
     'ORD-103 has been cancelled.', 'आपका order cancel हो गया है।', 'It will cost ₹1,999.', 'You get 20% off today!', 'Track it with BD-982103.',
+    'मैं इसे check करके replacement की मदद करती हूँ।', "I'll arrange a replacement for you.", 'आपको refund मिल जाएगा।', 'Let me help you get a refund.',
   ])('blocks: %s', (s) => expect(checkSentence(s, facts)).not.toBeNull());
   it.each([
     'Your order of ₹850 is in Processing.', 'Shipping is ₹50 below ₹499.', "I can't say a refund has been approved.",
     'Once it has been cancelled, you will not receive it.', 'Shall I cancel ORD-103?', 'COD is available up to ₹2,500.',
     'It cannot be cancelled because it has shipped.', 'Your return request must be within 7 days.',
+    'Damaged items can be reported within 48 hours, with photos, for a replacement.', 'I can connect you to a colleague who can help with a replacement.',
+    'मैं replacement approve नहीं कर सकती।', 'I can explain the refund policy.', 'Let me get you the refund policy.',
   ])('allows: %s', (s) => expect(checkSentence(s, facts)).toBeNull());
   it('allows an offer only once the manager has added it', () => {
     const offer = 'You get 10% off orders above ₹999.';
@@ -120,12 +123,13 @@ describe('guard', () => {
 
 describe('language', () => {
   it.each([
-    ['Where is my order please', 'English'], ['मेरा सामान कब तक आएगा', 'Hindi'],
+    ['Where is my order please', 'English'], ['Do you have cash on delivery?', 'English'], ['What do I do about the main bottle', 'English'], ['मेरा सामान कब तक आएगा', 'Hindi'],
     ['मुझे अपना order cancel करना है please', 'Hinglish'], ['mera order abhi tak deliver nahi hua', 'Hinglish'],
   ] as const)('%s is %s', (t, l) => expect(detectLanguage(t, 'English')).toBe(l));
   it('keeps the current language for "okay" and bare numbers', () => {
     expect(detectLanguage('okay', 'Hindi')).toBe('Hindi');
     expect(detectLanguage('ORD-103', 'Hinglish')).toBe('Hinglish');
+    expect(detectLanguage('Order ID ORD106 and digits 2468', 'Hinglish')).toBe('Hinglish');
   });
 });
 
